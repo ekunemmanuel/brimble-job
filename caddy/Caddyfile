@@ -1,0 +1,24 @@
+# Global options
+{
+    admin 0.0.0.0:2019
+}
+
+# ── Main app (frontend + API on the SAME origin — no CORS needed) ─────────────
+localhost {
+    # /api/* → backend (Caddy strips the /api prefix before forwarding)
+    handle /api/* {
+        uri strip_prefix /api
+        reverse_proxy backend:3001
+    }
+
+    # Everything else → Vite frontend
+    handle {
+        reverse_proxy frontend:5173
+    }
+}
+
+# ── Deployed apps get their own subdomain ─────────────────────────────────────
+# e.g. my-app.localhost → container named "my-app" on brimble-net
+*.localhost {
+    reverse_proxy {labels.1}:3000
+}

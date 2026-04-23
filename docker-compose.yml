@@ -1,0 +1,55 @@
+services:
+  caddy:
+    image: caddy:latest
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - brimble-net
+
+  buildkit:
+    image: moby/buildkit:latest
+    privileged: true
+    # Listen on TCP so other containers can reach it by hostname (buildkit:1234)
+    # avoids the docker-container:// naming issue where Compose adds a project prefix
+    command: ["--addr", "tcp://0.0.0.0:1234", "--addr", "unix:///run/buildkit/buildkitd.sock"]
+    networks:
+      - brimble-net
+
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./deployments:/app/deployments
+    environment:
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - BUILDKIT_HOST=tcp://buildkit:1234
+    networks:
+      - brimble-net
+    depends_on:
+      - caddy
+      - buildkit
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    networks:
+      - brimble-net
+
+networks:
+  brimble-net:
+    name: brimble-net
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: 1350
+
+volumes:
+  caddy_data:
+  caddy_config:
