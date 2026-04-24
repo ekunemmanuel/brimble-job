@@ -54,3 +54,15 @@ Instead of path-based routing (`localhost/app`), I chose **Subdomain Routing** (
 - **The "Infra" Why**: To build containers, the system needs a temporary workspace on the host machine to clone code into before injecting it into the build pipeline.
 - **Implementation**: The backend mounts the local `./deployments/` directory (see `docker-compose.yml`) as its `/app/deployments/` workspace. When you deploy an app, its source code is briefly cloned into a subfolder here so Railpack can build it. 
 - **Important**: This folder **should not be pushed to GitHub** (it is excluded via `.gitignore`), because it contains temporary source code from other repositories that Git will flag as embedded submodules. It is entirely safe to delete it—it will automatically recreate itself upon the next deployment.
+
+### 8. Local SSL Certificate (HTTPS)
+- **The "Infra" Why**: Caddy automatically provisions HTTPS for `localhost` by generating its own Certificate Authority (CA). However, because Caddy runs isolated inside a Docker container, it cannot automatically install this CA into your host operating system's trust store.
+- **The Fix**: If you see a "Not Secure" warning in your browser when visiting `https://localhost`, you can extract Caddy's root certificate and trust it manually:
+  1. Extract the certificate from the running container:
+     ```bash
+     docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt .\caddy_root.crt
+     ```
+  2. **On Windows**: Double-click `caddy_root.crt` -> **Install Certificate** -> **Local Machine** -> **Place all certificates in the following store** -> **Trusted Root Certification Authorities**.
+  3. **On Mac**: Drag the `.crt` file into your Keychain Access (System keychain) and set it to "Always Trust".
+  4. Restart your browser. The connection will now be fully secure with a green padlock.
+  *(Note: `*.crt` files are ignored in `.gitignore` so you don't accidentally commit your local certificates.)*
