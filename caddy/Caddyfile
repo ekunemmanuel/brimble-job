@@ -19,6 +19,14 @@ localhost {
 
 # ── Deployed apps get their own subdomain ─────────────────────────────────────
 # e.g. my-app.localhost → container named "my-app" on brimble-net
+# Use on_demand to issue certificates for the specific subdomain requested
+# This avoids the "wildcard on TLD" (e.g. *.localhost) rejection in browsers
+# Subdomain catch-all
+# Browsers reject wildcard certificates for TLDs like *.localhost
+# This block uses On-Demand TLS to issue specific certs (e.g., app.localhost)
 *.localhost {
+    tls internal {
+        on_demand
+    }
     reverse_proxy {labels.1}:3000
 }
